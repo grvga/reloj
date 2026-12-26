@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reloj">
+<title>Reloj calendario</title>
+<style>
+  /* ===== COLORES: cambia aquí ===== */
+  :root {
+    --turquesa: #5CE6D8;
+    --royal:    #3558C8;
+    --classic:  #0F4C81;
+    --plomo:    #333D48;
+    --pigeon:   #C3D3E6;
+    --panel:    #1B242E;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100dvh; color: #fff; font-family: -apple-system, system-ui, sans-serif;
+    background: linear-gradient(150deg, var(--classic), var(--plomo)) fixed;
+    padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+    display: flex; flex-direction: column; gap: 22px; max-width: 480px; margin: 0 auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .banda { background: var(--royal); border-radius: 16px; padding: 14px 18px; font-size: 20px; font-weight: 600; }
+  .hora { color: var(--turquesa); font-size: clamp(56px, 18vw, 88px); font-weight: 300; text-shadow: 0 3px 6px #0008; white-space: nowrap; }
+  .fila { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #C3D3E640; padding-bottom: 12px; }
+  .fila span { color: var(--pigeon); }
+  .fila b { font-size: 26px; font-weight: 400; text-shadow: 0 2px 4px #0008; }
+  .teclas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: auto; }
+  .teclas a {
+    background: var(--panel); border: 1px solid var(--pigeon); border-radius: 10px;
+    color: #fff; text-decoration: none; text-align: center; font-weight: 600; letter-spacing: 1px; padding: 10px;
+  }
+  .teclas a::before { content: ""; display: block; width: 28px; height: 3px; border-radius: 2px; background: var(--turquesa); margin: 0 auto 8px; }
+</style>
+</head>
+<body>
+  <div class="banda" id="fecha"></div>
+  <div class="hora" id="hora"></div>
+
+  <div class="fila"><span>UTC</span><b id="utc"></b></div>
+  <div class="fila"><span>Lyon · París</span><b id="lyon"></b></div>
+  <div class="fila"><span>Humedad en La Paz</span><b id="humedad">—</b></div>
+
+  <div class="teclas">
+    <!-- Ejecuta tu atajo de iPhone llamado "Alarmas" -->
+    <a href="shortcuts://run-shortcut?name=Alarmas">ALARMA</a>
+    <a href="https://weather.apple.com/">CLIMA</a>
+  </div>
+
+<script>
+  /* ===== CIUDAD: cambia aquí ===== */
+  const CIUDAD = { latitud: -16.50, longitud: -68.15, zona: "America/La_Paz" };
+
+  const poner = (id, texto) => document.getElementById(id).textContent = texto;
+  const hora = zona => new Intl.DateTimeFormat("en-US", { timeZone: zona, hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
+
+  function reloj() {
+    const fecha = new Intl.DateTimeFormat("es", { timeZone: CIUDAD.zona, weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    poner("fecha", fecha.charAt(0).toUpperCase() + fecha.slice(1));
+    poner("hora", hora(CIUDAD.zona));
+    poner("utc", hora("UTC"));
+    poner("lyon", hora("Europe/Paris"));
+  }
+
+  async function humedad() {
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${CIUDAD.latitud}&longitude=${CIUDAD.longitud}&current=relative_humidity_2m`);
+      if (!r.ok) throw new Error(r.status);
+      const h = (await r.json()).current.relative_humidity_2m;
+      poner("humedad", Math.round(h) + "%");
+    } catch { poner("humedad", "—"); }
+  }
+
+  reloj(); humedad();
+  setInterval(reloj, 1000);
+  setInterval(humedad, 15 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { reloj(); humedad(); } });
+</script>
+</body>
+</html>
